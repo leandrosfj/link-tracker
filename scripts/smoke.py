@@ -64,6 +64,13 @@ def main():
     status, _, _ = request("POST", "/api/auth/login", {"email": "admin@example.com", "password": os.environ.get("DEMO_PASSWORD", "DemoLink2026!")})
     assert status == 200, ("login", status)
 
+    # Authentication rotates CSRF; load the same page the browser opens after login.
+    status, _, html = request("GET", "/app")
+    assert status == 200, ("workspace page", status)
+    meta = MetaParser()
+    meta.feed(html)
+    csrf[meta.values["_csrf_header"]] = meta.values["_csrf"]
+
     def create(name):
         status, _, link = request("POST", "/api/links", {"name": name, "destinationUrl": "https://example.com/products?offer=demo", "utmSource": "newsletter", "utmMedium": "email", "utmCampaign": "smoke-test", "expiresAt": None})
         assert status == 201, ("create", status, link)

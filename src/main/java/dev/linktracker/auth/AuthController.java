@@ -21,16 +21,19 @@ public class AuthController {
   private final JwtEncoder encoder;
   private final AppProperties properties;
   private final String dummy;
+  private final org.springframework.security.web.csrf.CsrfTokenRepository csrf;
 
   public AuthController(
       AccountRepository accounts,
       PasswordEncoder passwords,
       JwtEncoder encoder,
-      AppProperties properties) {
+      AppProperties properties,
+      org.springframework.security.web.csrf.CsrfTokenRepository csrf) {
     this.accounts = accounts;
     this.passwords = passwords;
     this.encoder = encoder;
     this.properties = properties;
+    this.csrf = csrf;
     this.dummy = passwords.encode("unused-local-timing-placeholder");
   }
 
@@ -40,7 +43,10 @@ public class AuthController {
   public record AccountView(String email, String role) {}
 
   @PostMapping("/login")
-  ResponseEntity<AccountView> login(@Valid @RequestBody LoginRequest request) {
+  ResponseEntity<AccountView> login(
+      @Valid @RequestBody LoginRequest request,
+      jakarta.servlet.http.HttpServletRequest servletRequest,
+      jakarta.servlet.http.HttpServletResponse servletResponse) {
     var optional = accounts.byEmail(request.email());
     boolean valid =
         passwords.matches(
@@ -62,13 +68,17 @@ public class AuthController {
         encoder
             .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
             .getTokenValue();
+    csrf.saveToken(null, servletRequest, servletResponse);
     return ResponseEntity.ok()
         .header(HttpHeaders.SET_COOKIE, cookie(token, 900).toString())
         .body(new AccountView(account.email(), account.role()));
   }
 
   @PostMapping("/logout")
-  ResponseEntity<Void> logout() {
+  ResponseEntity<Void> logout(
+      jakarta.servlet.http.HttpServletRequest request,
+      jakarta.servlet.http.HttpServletResponse response) {
+    csrf.saveToken(null, request, response);
     return ResponseEntity.noContent()
         .header(HttpHeaders.SET_COOKIE, cookie("", 0).toString())
         .build();

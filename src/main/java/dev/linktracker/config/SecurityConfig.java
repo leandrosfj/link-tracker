@@ -50,12 +50,21 @@ public class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain filterChain(
-      HttpSecurity http, AppProperties p, MeterRegistry meters, JwtDecoder decoder)
-      throws Exception {
+  CookieCsrfTokenRepository csrfTokenRepository(AppProperties p) {
     var csrf = new CookieCsrfTokenRepository();
     csrf.setCookieCustomizer(
         c -> c.httpOnly(true).secure(p.secureCookies()).sameSite("Lax").path("/"));
+    return csrf;
+  }
+
+  @Bean
+  SecurityFilterChain filterChain(
+      HttpSecurity http,
+      AppProperties p,
+      MeterRegistry meters,
+      JwtDecoder decoder,
+      CookieCsrfTokenRepository csrf)
+      throws Exception {
     var jwtProvider =
         new org.springframework.security.oauth2.server.resource.authentication
             .JwtAuthenticationProvider(decoder);
@@ -92,7 +101,13 @@ public class SecurityConfig {
                   "{\"title\":\"Unauthorized\",\"status\":401,\"detail\":\"Please sign in again.\"}");
         });
     http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .csrf(c -> c.csrfTokenRepository(csrf))
+        // Cookie JWT is reauthenticated per request; only login/logout rotate CSRF.
+        .csrf(
+            c ->
+                c.csrfTokenRepository(csrf)
+                    .sessionAuthenticationStrategy(
+                        new org.springframework.security.web.authentication.session
+                            .NullAuthenticatedSessionStrategy()))
         .authorizeHttpRequests(
             a ->
                 a.requestMatchers(

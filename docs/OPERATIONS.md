@@ -69,7 +69,7 @@ Apply new schema only through Flyway migrations. No retention/archival job, back
 - Port busy: change PORT and PUBLIC_URL together in `.env`, then recreate the app service.
 - Docker not reachable: start Docker and inspect `docker info`.
 - Login rejects the documented password: an older volume may contain a different initial password; use the corresponding value or a new isolated demo project.
-- CSRF 403: reload `/login` or `/app` to obtain a matching cookie/rendered token; do not disable CSRF.
+- CSRF 403: a non-browser client must load `/app` after login to obtain the new cookie/rendered token. Keep cookies and rendered tokens together; do not reuse the pre-login token or disable CSRF. The included browser and smoke client implement this lifecycle.
 - Session expired: sign in again. Tokens last 15 minutes and have no refresh flow.
 - Recently disabled URL still redirects: allow five seconds and ensure a proxy/browser is not caching outside the app contract.
 - Zero recent clicks: wait for the batch worker and refresh; check dropped/write-failure metrics. HEAD does not count.

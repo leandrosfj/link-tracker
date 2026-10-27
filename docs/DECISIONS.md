@@ -26,7 +26,7 @@ The first daily series reads indexed raw events, explicitly in UTC. Monthly part
 
 ## Cookie JWT and CSRF
 
-The approved slice uses a 15-minute JWT cookie. Direct use of Spring's standard bearer authentication filter preserves CSRF protection; cookie authentication must not inherit the header-token exemption of the convenience resource-server DSL. There is no refresh token or token revocation list. Logout expires the browser cookie; existing tokens retain their original expiration.
+The approved slice uses a 15-minute JWT cookie. Direct use of Spring's standard bearer authentication filter preserves CSRF protection; cookie authentication must not inherit the header-token exemption of the convenience resource-server DSL. Because JWT authentication is repeated on every request, automatic session CSRF rotation is suppressed; the explicit login/logout endpoints rotate it instead. The browser navigates to a freshly rendered page after each transition, and the smoke client follows the same contract. An isolated integration test uses actual rendered tokens and cookies across multiple reads and mutations. There is no refresh token or token revocation list. Logout expires the browser cookie; existing tokens retain their original expiration.
 
 ## Public patterns, synthetic business rules
 

@@ -51,6 +51,8 @@ Links additionally store `utm_source`, `utm_medium`, `utm_campaign`, `created_at
 
 JWT subject is a user UUID. Every administrative operation looks up the persisted account and obtains its workspace on the server. Client payloads cannot provide a workspace ID; unknown JSON fields are rejected. Missing or foreign links return the same 404 for administration and statistics. The workspace isolation is application-enforced SQL, not PostgreSQL RLS. The public short code intentionally acts as a public link locator.
 
+CSRF is enforced for login/logout and administrative mutations. Login clears the pre-login CSRF cookie; `/app` issues a fresh cookie and masked token. Stateless request authentication does not rotate this pair. Logout clears it again, and `/login` issues the next pre-login token. This lifecycle avoids treating each JWT verification as a new interactive login.
+
 ## Transactions and invalidation
 
 Creation and mutation audits share a transaction with the link change. Code collisions use `ON CONFLICT(code) DO NOTHING` and at most five allocation attempts, avoiding an aborted-transaction retry. Deactivation invalidates the cache only after a successful commit. Invalidation failure is tolerated; five seconds is the maximum intended stale window per cache write. There is no negative caching.

@@ -4,7 +4,7 @@ Base URL defaults to `http://localhost:8080`. All JSON administrative endpoints 
 
 ## CSRF and a complete example
 
-The login page renders a masked CSRF token in `meta[name="_csrf"]` and its header name in `meta[name="_csrf_header"]`, plus an HttpOnly XSRF cookie. Keep that cookie and send the rendered token under the rendered header for POST/PATCH, including login and logout. Fetch requests from the included UI do this automatically. There is no cross-origin API.
+The login page renders a masked CSRF token in `meta[name="_csrf"]` and its header name in `meta[name="_csrf_header"]`, plus an HttpOnly XSRF cookie. Keep that cookie and send the rendered token under the rendered header for POST/PATCH, including login and logout. Fetch requests from the included UI do this automatically. A successful login clears the previous CSRF cookie. Load `/app` after login, keep its newly issued cookie and use its rendered token for later mutations. Logout clears both access and CSRF cookies; loading `/login` obtains a new pre-login token. There is no cross-origin API.
 
 For a reproducible client that handles cookie/token details, run `python3 scripts/smoke.py`. Do not paste an access token into documentation or console output.
 
@@ -24,7 +24,7 @@ For a reproducible client that handles cookie/token details, run `python3 script
 
 ### POST /api/auth/logout
 
-Requires authentication and CSRF. Returns 204 and expires the access cookie. It does not blacklist a token copied before logout; that token expires within its original 15-minute lifetime.
+Requires authentication and CSRF. Returns 204 and expires both the access cookie and the CSRF cookie. It does not blacklist a token copied before logout; that token expires within its original 15-minute lifetime.
 
 ## Links
 
@@ -92,7 +92,7 @@ GET schedules one event; HEAD schedules none. Cache failure falls back to Postgr
 
 ## Statistics
 
-### GET /api/links/{id}/stats?from=2026-10-21&to=2026-10-28
+### GET /api/links/{id}/stats?from=2026-10-21&to=2026-10-23
 
 1–90 UTC dates, from inclusive / to exclusive. Link ownership is checked before aggregation.
 
@@ -106,7 +106,7 @@ GET schedules one event; HEAD schedules none. Cache failure falls back to Postgr
 }
 ```
 
-The example illustrates the shorter range shown in its body. Empty dates are zero, not missing. Invalid/reversed/overlong range: 400. Unknown/foreign link: 404.
+Empty dates are zero, not missing. Invalid/reversed/overlong range: 400. Unknown/foreign link: 404.
 
 ## Operational endpoints
 

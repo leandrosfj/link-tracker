@@ -18,3 +18,10 @@ Plan: docs/superpowers/plans/2026-10-27-first-delivery.md
 - Task 6 documentation/CI/smoke/browser scripts drafted; final gallery, browser acceptance, smoke outage, whole-change review and publication scan pending.
 - User explicitly requested saving current status and switching to Codex in VS Code. Implementation stopped; HANDOFF.md contains concrete evidence and next actions.
 - No remote, publication, PR, profile or professional-network changes performed.
+
+## Resume and CSRF correction — 2026-10-27
+
+- Confirmed the active chain contained SessionManagementFilter; its session CSRF strategy cleared the cookie during ordinary JWT authentication. A real-cookie regression reproduced the failure.
+- Ruling: keep CSRF enforcement and cookie repository, suppress session-driven CSRF rotation for per-request JWT verification, and rotate explicitly at successful login/logout. Clients load a newly rendered page after the transition. Cost: any future authentication endpoint must preserve this explicit lifecycle.
+- Added CsrfFlowIT in an independent Spring context so synthetic `.with(csrf())` helpers from ApplicationIT cannot replace its real cookie repository. The test checks token rotation, rejected pre-login token, repeated reads, create/PATCH, CSRF-less logout rejection and cleared cookies.
+- Full Java gate now passes 35 tests. Browser and visual acceptance are being completed against a new default Compose project; the earlier demo stack/volume is preserved and stopped.
