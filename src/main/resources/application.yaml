@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: link-tracker
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/linktracker}
+    username: ${DATABASE_USER:linktracker}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      connection-timeout: 2000
+      maximum-pool-size: 10
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 150ms
+      connect-timeout: 150ms
+      lettuce:
+        shutdown-timeout: 100ms
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  lifecycle:
+    timeout-per-shutdown-phase: 8s
+server:
+  shutdown: graceful
+  port: ${PORT:8080}
+  forward-headers-strategy: none
+  error:
+    include-message: never
+    include-stacktrace: never
+  tomcat:
+    max-http-form-post-size: 16KB
+    max-swallow-size: 16KB
+  max-http-request-header-size: 16KB
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    redis:
+      enabled: false
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    io.lettuce.core: ERROR
+app:
+  public-url: ${PUBLIC_URL:http://localhost:8080}
+  allowed-hosts: ${ALLOWED_HOSTS:example.com}
+  jwt-secret: ${JWT_SECRET:}
+  secure-cookies: ${SECURE_COOKIES:true}
+  demo-password: ${DEMO_PASSWORD:}
+  click-capacity: ${CLICK_CAPACITY:10000}
+  click-flush-ms: ${CLICK_FLUSH_MS:1000}
+  login-limit: ${LOGIN_LIMIT:10}
+  redirect-limit: ${REDIRECT_LIMIT:300}
+---
+spring:
+  config:
+    activate:
+      on-profile: demo
+app:
+  secure-cookies: ${SECURE_COOKIES:false}

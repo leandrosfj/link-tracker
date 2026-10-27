@@ -1,0 +1,54 @@
+name: link-tracker
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DATABASE_URL: jdbc:postgresql://postgres:5432/linktracker
+      DATABASE_USER: ${DATABASE_USER:-linktracker}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-local-demo-database-only}
+      REDIS_HOST: redis
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      JWT_SECRET: ${JWT_SECRET:-local-demo-jwt-secret-change-before-any-deployment-2026}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-DemoLink2026!}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-example.com}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+    stop_grace_period: 12s
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: linktracker
+      POSTGRES_USER: ${DATABASE_USER:-linktracker}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-local-demo-database-only}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d linktracker"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:
