@@ -51,7 +51,7 @@ public class ClickCollector {
       pending.clear();
       failures = 0;
       retryAfter = 0;
-    } catch (DataAccessException error) {
+    } catch (DataAccessException | org.springframework.transaction.TransactionException error) {
       failures++;
       meters.counter("link.click.write_failures").increment();
       if (failures >= 3) {

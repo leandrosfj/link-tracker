@@ -28,7 +28,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    String path = request.getRequestURI();
+    String path =
+        org.springframework.web.util.UrlPathHelper.defaultInstance.getPathWithinApplication(
+            request);
     boolean login = path.equals("/api/auth/login") && request.getMethod().equals("POST");
     boolean redirect =
         (request.getMethod().equals("GET") || request.getMethod().equals("HEAD"))

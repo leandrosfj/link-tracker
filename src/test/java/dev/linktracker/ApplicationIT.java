@@ -12,40 +12,40 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest
+@SpringBootTest(
+    properties = {
+      "app.jwt-secret=test-only-secret-at-least-thirty-two-bytes-long",
+      "app.demo-password=DemoLink2026!",
+      "app.login-limit=100",
+      "app.redirect-limit=10000"
+    })
+@org.springframework.context.annotation.Import(ApplicationIT.Containers.class)
 @AutoConfigureMockMvc(
     print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("demo")
-@Testcontainers
+@org.springframework.test.annotation.DirtiesContext(
+    classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class ApplicationIT {
-  @Container
-  static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
+  @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
+  static class Containers {
+    @org.springframework.context.annotation.Bean
+    @org.springframework.boot.testcontainers.service.connection.ServiceConnection
+    org.testcontainers.containers.PostgreSQLContainer<?> postgres() {
+      return new org.testcontainers.containers.PostgreSQLContainer<>("postgres:16-alpine");
+    }
 
-  @Container
-  static final GenericContainer<?> redis =
-      new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
-
-  @DynamicPropertySource
-  static void configure(DynamicPropertyRegistry r) {
-    r.add("spring.datasource.url", postgres::getJdbcUrl);
-    r.add("spring.datasource.username", postgres::getUsername);
-    r.add("spring.datasource.password", postgres::getPassword);
-    r.add("spring.data.redis.host", redis::getHost);
-    r.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
-    r.add("app.jwt-secret", () -> "test-only-secret-at-least-thirty-two-bytes-long");
-    r.add("app.demo-password", () -> "DemoLink2026!");
-    r.add("app.login-limit", () -> 100);
-    r.add("app.redirect-limit", () -> 10000);
+    @org.springframework.context.annotation.Bean
+    @org.springframework.boot.testcontainers.service.connection.ServiceConnection(name = "redis")
+    GenericContainer<?> redis() {
+      return new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
+    }
   }
+
+  @Autowired GenericContainer<?> redis;
 
   @Autowired MockMvc mvc;
 
@@ -376,7 +376,8 @@ class ApplicationIT {
   @Test
   @Order(33)
   void replayedClickEventIsInsertedOnce() throws Exception {
-    var link = json.readTree(createLink(login(), "Replay test"));
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Replay test"));
     var id = java.util.UUID.fromString(link.get("id").asText());
     var event =
         new dev.linktracker.clicks.ClickStore.Event(
@@ -389,5 +390,13 @@ class ApplicationIT {
                 .query(Long.class)
                 .single())
         .isEqualTo(1);
+    mvc.perform(
+            patch("/api/links/" + id)
+                .cookie(cookie)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"active\":false}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.clicks").value(1));
   }
 }

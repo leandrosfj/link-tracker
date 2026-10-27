@@ -74,7 +74,9 @@ public class SecurityConfig {
             new org.springframework.security.authentication.ProviderManager(jwtProvider));
     bearer.setBearerTokenResolver(
         request -> {
-          String path = request.getRequestURI();
+          String path =
+              org.springframework.web.util.UrlPathHelper.defaultInstance.getPathWithinApplication(
+                  request);
           boolean protectedPath =
               (path.startsWith("/api/") && !path.equals("/api/auth/login"))
                   || path.equals("/app")

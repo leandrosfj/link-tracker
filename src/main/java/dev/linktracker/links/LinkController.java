@@ -108,7 +108,8 @@ public class LinkController {
       @AuthenticationPrincipal Jwt jwt,
       @PathVariable UUID id,
       @Valid @RequestBody UpdateRequest request) {
-    return view(links.deactivate(accounts.require(jwt.getSubject()), id), 0);
+    var link = links.deactivate(accounts.require(jwt.getSubject()), id);
+    return view(link, repository.countClicks(link.id()));
   }
 
   @GetMapping("/{code:[A-Za-z0-9]{8}}")

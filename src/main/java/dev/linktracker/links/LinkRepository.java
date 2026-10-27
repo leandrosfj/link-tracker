@@ -70,6 +70,13 @@ public class LinkRepository {
         .single();
   }
 
+  public long countClicks(UUID linkId) {
+    return jdbc.sql("SELECT count(*) FROM click_events WHERE link_id=:id")
+        .param("id", linkId)
+        .query(Long.class)
+        .single();
+  }
+
   public LinkRecord deactivate(UUID id, UUID workspace) {
     return jdbc.sql(
             "UPDATE links SET active=false,updated_at=now() WHERE id=:id AND workspace_id=:workspace RETURNING *")

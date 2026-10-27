@@ -10,37 +10,39 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@SpringBootTest
+@SpringBootTest(
+    properties = {
+      "app.jwt-secret=test-only-secret-at-least-thirty-two-bytes-long",
+      "app.demo-password=DemoLink2026!",
+      "app.login-limit=2",
+      "app.redirect-limit=10000"
+    })
+@org.springframework.context.annotation.Import(CsrfFlowIT.Containers.class)
 @AutoConfigureMockMvc(
     print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @ActiveProfiles("demo")
-@Testcontainers
+@org.springframework.test.annotation.DirtiesContext(
+    classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class CsrfFlowIT {
-  @Container
-  static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
+  @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
+  static class Containers {
+    @org.springframework.context.annotation.Bean
+    @org.springframework.boot.testcontainers.service.connection.ServiceConnection
+    org.testcontainers.containers.PostgreSQLContainer<?> postgres() {
+      return new org.testcontainers.containers.PostgreSQLContainer<>("postgres:16-alpine");
+    }
 
-  @Container
-  static final GenericContainer<?> redis =
-      new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
-
-  @DynamicPropertySource
-  static void configure(DynamicPropertyRegistry r) {
-    r.add("spring.datasource.url", postgres::getJdbcUrl);
-    r.add("spring.datasource.username", postgres::getUsername);
-    r.add("spring.datasource.password", postgres::getPassword);
-    r.add("spring.data.redis.host", redis::getHost);
-    r.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
-    r.add("app.jwt-secret", () -> "test-only-secret-at-least-thirty-two-bytes-long");
-    r.add("app.demo-password", () -> "DemoLink2026!");
+    @org.springframework.context.annotation.Bean
+    @org.springframework.boot.testcontainers.service.connection.ServiceConnection(name = "redis")
+    GenericContainer<?> redis() {
+      return new GenericContainer<>("redis:7.4-alpine").withExposedPorts(6379);
+    }
   }
+
+  @Autowired GenericContainer<?> redis;
 
   @Autowired MockMvc mvc;
   @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
@@ -89,6 +91,26 @@ class CsrfFlowIT {
     browser.perform(post("/api/auth/logout").header("X-XSRF-TOKEN", token));
     assertThat(browser.lastStatus).isEqualTo(204);
     assertThat(browser.cookies).doesNotContainKeys("lt_access", "XSRF-TOKEN");
+  }
+
+  @Test
+  void encodedLoginConsumesTheSameRateLimitAsCanonicalLogin() throws Exception {
+    var browser = new BrowserClient();
+    String token = browser.token(browser.perform(get("/login")).getResponse().getContentAsString());
+    for (int i = 0; i < 3; i++) {
+      String path = i == 0 ? "/api/auth/login" : "/api/auth/%6cogin";
+      browser.perform(
+          post(java.net.URI.create(path))
+              .with(
+                  request -> {
+                    request.setRemoteAddr("192.0.2.20");
+                    return request;
+                  })
+              .header("X-XSRF-TOKEN", token)
+              .contentType(MediaType.APPLICATION_JSON)
+              .content("{\"email\":\"admin@example.com\",\"password\":\"incorrect\"}"));
+      assertThat(browser.lastStatus).as("login attempt %s", i).isEqualTo(i < 2 ? 401 : 429);
+    }
   }
 
   class BrowserClient {

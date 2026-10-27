@@ -74,7 +74,7 @@ Page is zero-based (0–100,000), size 1–100. Order: newest creation first, st
 
 ### PATCH /api/links/{id}
 
-Only `{"active":false}` is supported. 200 returns the link object; a repeated deactivation is harmless. The mutation response does not refresh its click count: consult list/stats for reporting. Unknown/foreign UUID: 404; `active:true`, missing active or extra fields: 400. Invalidation is after commit; existing cache entries may redirect for up to five seconds.
+Only `{"active":false}` is supported. 200 returns the link object; a repeated deactivation is harmless. The response includes the current persisted click count; recent queued events may still arrive later. Unknown/foreign UUID: 404; `active:true`, missing active or extra fields: 400. Invalidation is after commit; existing cache entries may redirect for up to five seconds.
 
 ## Redirect
 

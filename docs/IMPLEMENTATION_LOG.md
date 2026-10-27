@@ -25,3 +25,12 @@ Plan: docs/superpowers/plans/2026-10-27-first-delivery.md
 - Ruling: keep CSRF enforcement and cookie repository, suppress session-driven CSRF rotation for per-request JWT verification, and rotate explicitly at successful login/logout. Clients load a newly rendered page after the transition. Cost: any future authentication endpoint must preserve this explicit lifecycle.
 - Added CsrfFlowIT in an independent Spring context so synthetic `.with(csrf())` helpers from ApplicationIT cannot replace its real cookie repository. The test checks token rotation, rejected pre-login token, repeated reads, create/PATCH, CSRF-less logout rejection and cleared cookies.
 - Full Java gate now passes 35 tests. Browser and visual acceptance are being completed against a new default Compose project; the earlier demo stack/volume is preserved and stopped.
+
+## Independent review corrections
+
+- Reviewer found encoded-path rate-limit bypass (P1), stale/failed statistics rendering and older-response races (P2), and a zero click count in mutation responses (originally P3).
+- Ruling: treat the mutation response count as a data-correctness issue (P2 for API consumers), because the same LinkView must not contradict persisted history. Added a regression rather than retaining a knowingly false count.
+- Each issue was reproduced RED before changes: encoded login remained 401 past the limit instead of 429, unit encoded paths bypassed the bucket, PATCH returned 0 instead of persisted 1, and browser tests retained prior data / accepted an older period response.
+- Normalized routing paths for authentication and rate limits; stats clear while loading/failed and apply only the latest request; PATCH queries the persisted count. Final verification pending.
+
+- An expanded integration run exposed the distinction between JDBC write failures and transaction-start failures. Added a RED regression for CannotCreateTransactionException and included transaction exceptions in the same bounded retry policy. Test application contexts now close before their Testcontainers dependencies, avoiding scheduled workers outliving their disposable database.

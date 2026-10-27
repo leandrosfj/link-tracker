@@ -15,6 +15,7 @@ class ClickCollectorTest {
   static class Store extends ClickStore {
     final Set<Event> events = new LinkedHashSet<>();
     boolean unavailable;
+    boolean transactionUnavailable;
 
     Store() {
       super(null);
@@ -22,6 +23,9 @@ class ClickCollectorTest {
 
     @Override
     public void save(List<Event> batch) {
+      if (transactionUnavailable)
+        throw new org.springframework.transaction.CannotCreateTransactionException(
+            "synthetic transaction outage");
       if (unavailable) throw new DataAccessResourceFailureException("synthetic outage");
       events.addAll(batch);
     }
@@ -80,6 +84,24 @@ class ClickCollectorTest {
   void permanentFailureEventuallyDropsAndMeasuresTheBatch() {
     var store = new Store();
     store.unavailable = true;
+    var meters = new SimpleMeterRegistry();
+    var collector = new ClickCollector(store, properties(2), meters);
+    collector.record(UUID.randomUUID());
+    await()
+        .atMost(Duration.ofSeconds(3))
+        .untilAsserted(
+            () -> {
+              collector.flush();
+              assertThat(meters.counter("link.click.dropped", "reason", "retry_exhausted").count())
+                  .isEqualTo(1);
+            });
+    assertThat(store.events).isEmpty();
+  }
+
+  @Test
+  void transactionStartupFailureAlsoHasBoundedRetryAndDropTelemetry() {
+    var store = new Store();
+    store.transactionUnavailable = true;
     var meters = new SimpleMeterRegistry();
     var collector = new ClickCollector(store, properties(2), meters);
     collector.record(UUID.randomUUID());
