@@ -1,0 +1,10 @@
+# Implementation record
+
+Plan: docs/superpowers/plans/2026-10-27-first-delivery.md
+
+- User approved the initial slice and requested preservation of the full scope, complete docs, reusable frontend screenshots and an IP-exposure rule.
+- Workspace: new standalone repository on feat/first-test; no existing files, branches or production system modified.
+- Execution: inline, with a fresh reviewer at the end.
+- Pre-flight: auth subject/account lookup supplies workspace scoping to link queries; link IDs feed click events; stats verifies link scope before aggregation. No conflicting interfaces found.
+- Ruling: use Spring JDBC for the small first delivery instead of adding ORM/mapping layers. This keeps queries explicit; the full scope preserves the original technology options. Cost: a future JPA decision may require repository changes.
+- Visual direction: cool paper (#f7f9fc), ink navy (#17283f), slate (#63758c), cobalt (#275bd8), line (#dce4ee), teal (#147d76). System sans for usability, serif only for the product title. Left-aligned workspace with a link ledger and contextual analytics, not a grid of decorative metric cards. Responsive stacked mobile layout, accessible contrast/focus and no external font/CDN dependency.

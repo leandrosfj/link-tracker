@@ -1,0 +1,14 @@
+target/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.sql.gz
+*.dump
+.DS_Store
+.idea/
+*.iml
+.superpowers/
+.playwright/
