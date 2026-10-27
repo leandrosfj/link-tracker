@@ -244,4 +244,65 @@ class ApplicationIT {
     mvc.perform(get("/" + code)).andExpect(status().isGone());
     mvc.perform(get("/Unknown1")).andExpect(status().isNotFound());
   }
+
+  @Autowired org.springframework.data.redis.core.StringRedisTemplate redisTemplate;
+
+  @Test
+  @Order(20)
+  void cacheTtlBoundsStalenessEvenWhenMutationBypassesInvalidation() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Cache TTL test"));
+    String code = link.get("code").asText();
+    mvc.perform(get("/" + code)).andExpect(status().isFound());
+    assertThat(redisTemplate.hasKey("links:" + code)).isTrue();
+    assertThat(redisTemplate.getExpire("links:" + code)).isBetween(0L, 5L);
+    jdbc.sql("UPDATE links SET active=false WHERE id=:id")
+        .param("id", java.util.UUID.fromString(link.get("id").asText()))
+        .update();
+    org.awaitility.Awaitility.await()
+        .atMost(java.time.Duration.ofSeconds(7))
+        .untilAsserted(() -> mvc.perform(get("/" + code)).andExpect(status().isGone()));
+  }
+
+  @Test
+  @Order(21)
+  void checksExpiryInsideCachedSnapshot() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Cached expiry"));
+    String code = link.get("code").asText();
+    jdbc.sql("UPDATE links SET expires_at = now() + interval '1 second' WHERE id=:id")
+        .param("id", java.util.UUID.fromString(link.get("id").asText()))
+        .update();
+    mvc.perform(get("/" + code)).andExpect(status().isFound());
+    assertThat(redisTemplate.hasKey("links:" + code)).isTrue();
+    org.awaitility.Awaitility.await()
+        .atMost(java.time.Duration.ofSeconds(3))
+        .untilAsserted(() -> mvc.perform(get("/" + code)).andExpect(status().isGone()));
+  }
+
+  @Test
+  @Order(100)
+  void redirectsUsingDatabaseWhenRedisIsStopped() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Cache outage"));
+    String code = link.get("code").asText();
+    mvc.perform(get("/" + code)).andExpect(status().isFound());
+    assertThat(redisTemplate.hasKey("links:" + code)).isTrue();
+    redis.getDockerClient().stopContainerCmd(redis.getContainerId()).exec();
+    try {
+      mvc.perform(get("/" + code)).andExpect(status().isFound());
+      mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+      var uncached = json.readTree(createLink(cookie, "Created during outage"));
+      mvc.perform(get("/" + uncached.get("code").asText())).andExpect(status().isFound());
+    } finally {
+      redis.getDockerClient().startContainerCmd(redis.getContainerId()).exec();
+      org.awaitility.Awaitility.await()
+          .atMost(java.time.Duration.ofSeconds(10))
+          .ignoreExceptions()
+          .untilAsserted(
+              () ->
+                  assertThat(redisTemplate.getConnectionFactory().getConnection().ping())
+                      .isEqualTo("PONG"));
+    }
+  }
 }
