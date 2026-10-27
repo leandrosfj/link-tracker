@@ -10,3 +10,11 @@ Plan: docs/superpowers/plans/2026-10-27-first-delivery.md
 - Visual direction: cool paper (#f7f9fc), ink navy (#17283f), slate (#63758c), cobalt (#275bd8), line (#dce4ee), teal (#147d76). System sans for usability, serif only for the product title. Left-aligned workspace with a link ledger and contextual analytics, not a grid of decorative metric cards. Responsive stacked mobile layout, accessible contrast/focus and no external font/CDN dependency.
 
 - Authentication checks caught the resource-server DSL exempting cookie bearer requests from CSRF. Using the standard Spring bearer authentication filter directly preserves CSRF enforcement; the regression test covers logout without a token.
+
+## Checkpoint for VS Code — 2026-10-27
+
+- Tasks 1–4 implemented; latest complete Java suite passes 34 tests. Cache outage, TTL and expiry checks pass after correcting the Testcontainers cleanup to leave the last-test Redis stopped for framework cleanup.
+- Task 5 backend/queue/stats and UI exist; real-browser CSRF lifecycle bug remains. Four real screenshots captured, not yet visually reviewed.
+- Task 6 documentation/CI/smoke/browser scripts drafted; final gallery, browser acceptance, smoke outage, whole-change review and publication scan pending.
+- User explicitly requested saving current status and switching to Codex in VS Code. Implementation stopped; HANDOFF.md contains concrete evidence and next actions.
+- No remote, publication, PR, profile or professional-network changes performed.

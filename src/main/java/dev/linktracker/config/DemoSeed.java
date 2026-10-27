@@ -46,6 +46,14 @@ public class DemoSeed {
                 .param("workspace", workspace)
                 .param("password", passwords.encode(p.demoPassword()))
                 .update();
+            try {
+              String seed =
+                  new org.springframework.core.io.ClassPathResource("demo/seed.sql")
+                      .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+              jdbc.sql(seed).update();
+            } catch (java.io.IOException error) {
+              throw new IllegalStateException("Demo seed could not be loaded.", error);
+            }
           });
     };
   }

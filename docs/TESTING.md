@@ -1,0 +1,68 @@
+# Tests and evidence
+
+## Java checks
+
+```sh
+./mvnw verify
+```
+
+Requires Java 21, Docker and network access for first-time dependency/image downloads. Spotless checks Java formatting; Maven compiles; Surefire runs unit tests; Failsafe runs `ApplicationIT` with real PostgreSQL 16 and Redis 7 containers. Testcontainers owns these disposable resources; it does not connect to the Compose database.
+
+`./mvnw test` runs unit tests only. `./mvnw spotless:apply` applies formatting. Integration failures do not mean unit-only output is sufficient evidence; run verify for the complete gate.
+
+## Covered behavior
+
+- Exact HTTPS host validation, lookalikes, embedded credentials, disallowed ports/control sequences, existing/duplicate/encoded UTM keys, query encoding and fragments.
+- Eight-character base62 generation.
+- Login cookie flags, signature rejection, anonymous access, CSRF on both login/logout and protected mutations, persisted account lookup and hidden health/metrics details.
+- Rate limits by remote IP, with forwarded headers unable to change the bucket.
+- Workspace-scoped listing/mutation/statistics; injected workspace IDs and unknown fields rejected.
+- Link creation, audit transaction effects, no-store 302, deactivation, expiry and 404/410 semantics.
+- Real Redis cache population/TTL, expiry inside cached data and stale-entry expiry.
+- Real Redis stopped: cached and uncached redirects still work; health does not fail because Redis is optional. This is the last integration test; Testcontainers cleans up the stopped service.
+- Queue overflow telemetry, retained-batch retries and permanent-failure drops.
+- Event-ID replay inserts once; HEAD does not count; successful GET does.
+- UTC grouping, exclusive end, zero-filled dates and invalid ranges.
+- Invalid session cookies do not break public login/assets/redirects.
+
+## Compose smoke test
+
+With the local stack running:
+
+```sh
+python3 scripts/smoke.py --redis-outage
+```
+
+The Python standard-library client reads the real rendered CSRF token, retains cookies, signs in, creates a link, checks HEAD/GET/Location, polls persisted statistics, exercises Redis unavailability, deactivates and checks 410. It restores Redis even if the outage assertion fails. Use `--base-url` / `--compose-project` for an isolated instance. The test creates synthetic rows and intentionally leaves an audited inactive link.
+
+## Browser checks and screenshot generation
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:e2e
+npm run screenshots
+```
+
+Node dependencies are only for optional browser checks; the Java app does not need Node at runtime. Chromium runs in a fresh test profile, not a personal browser profile. `BASE_URL` and `DEMO_PASSWORD` can target a chosen local instance.
+
+The same real flow runs at 1440×1080 desktop and 390×844 mobile, scale factor 2. It signs in, reads the seeded chart, rejects an unapproved host, creates a link, records two real local redirect requests, checks the count, confirms deactivation and signs out. It also checks horizontal overflow and uncaught page errors. These are real-browser tests of this implementation, not broad cross-browser certification. Tests create small synthetic fixtures; repeated runs add inactive test links, so use a new Compose project for a pristine gallery.
+
+## CI
+
+`.github/workflows/ci.yml` configures Java checks and a separate Compose/browser exercise. Docker is provided by the GitHub runner. No hosted green result or badge is claimed before an actual remote run. Screenshot capture is optional locally; failure images are uploaded by CI for debugging.
+
+## Recorded verification
+
+Checkpoint on 2026-10-27 (not final acceptance):
+
+- `./mvnw -q spotless:apply verify`: exit 0, 34 tests, 0 failures/errors/skips (15 integration, 19 unit/parameterized cases).
+- Fresh project `docker compose -p link-tracker-demo up -d --build --wait`: exit 0, all three services healthy.
+- Playwright desktop/mobile: both fail on a real CSRF lifecycle bug after login/navigation; the full acceptance flow is not green.
+- Smoke client: login/create/302/HEAD/statistics work, later PATCH receives 403 because the first authenticated request deletes the CSRF cookie. The script's automated Redis-outage branch is not yet verified.
+- Four real screenshot PNGs exist, but final visual inspection and remaining state captures are pending.
+- No independent final code review or hosted CI run yet. See [handoff](../HANDOFF.md) for reproduction and next steps.
+
+## Not claimed
+
+No measured load/SLA result, production payment/messaging integration, durable click delivery, exhaustive browser matrix, penetration test, legal/IP certification or hosted CI result. Planned work is listed explicitly in [ROADMAP.md](ROADMAP.md).

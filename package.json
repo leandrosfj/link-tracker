@@ -1,0 +1,1 @@
+{"name":"link-tracker-browser-checks","private":true,"version":"0.1.0","description":"Optional browser tests and reusable screenshots for the Java demo","scripts":{"test:e2e":"playwright test","screenshots":"CAPTURE_SCREENSHOTS=1 playwright test"},"devDependencies":{"@playwright/test":"1.64.1"}}

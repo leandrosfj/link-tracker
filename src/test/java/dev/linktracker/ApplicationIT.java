@@ -289,20 +289,104 @@ class ApplicationIT {
     mvc.perform(get("/" + code)).andExpect(status().isFound());
     assertThat(redisTemplate.hasKey("links:" + code)).isTrue();
     redis.getDockerClient().stopContainerCmd(redis.getContainerId()).exec();
-    try {
-      mvc.perform(get("/" + code)).andExpect(status().isFound());
-      mvc.perform(get("/actuator/health")).andExpect(status().isOk());
-      var uncached = json.readTree(createLink(cookie, "Created during outage"));
-      mvc.perform(get("/" + uncached.get("code").asText())).andExpect(status().isFound());
-    } finally {
-      redis.getDockerClient().startContainerCmd(redis.getContainerId()).exec();
-      org.awaitility.Awaitility.await()
-          .atMost(java.time.Duration.ofSeconds(10))
-          .ignoreExceptions()
-          .untilAsserted(
-              () ->
-                  assertThat(redisTemplate.getConnectionFactory().getConnection().ping())
-                      .isEqualTo("PONG"));
-    }
+    mvc.perform(get("/" + code)).andExpect(status().isFound());
+    mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+    var uncached = json.readTree(createLink(cookie, "Created during outage"));
+    mvc.perform(get("/" + uncached.get("code").asText())).andExpect(status().isFound());
+    // Last integration test: leave Redis stopped; Testcontainers owns cleanup.
+  }
+
+  @Test
+  @Order(30)
+  void recordsOnlyGetRedirectsAndReportsZeroFilledDailySeries() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Analytics test"));
+    String code = link.get("code").asText(), id = link.get("id").asText();
+    mvc.perform(head("/" + code)).andExpect(status().isFound());
+    mvc.perform(get("/" + code)).andExpect(status().isFound());
+    mvc.perform(get("/" + code)).andExpect(status().isFound());
+    org.awaitility.Awaitility.await()
+        .atMost(java.time.Duration.ofSeconds(5))
+        .untilAsserted(
+            () ->
+                assertThat(
+                        jdbc.sql("SELECT count(*) FROM click_events WHERE link_id=:id")
+                            .param("id", java.util.UUID.fromString(id))
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(2));
+    var today = java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+    mvc.perform(
+            get("/api/links/" + id + "/stats")
+                .cookie(cookie)
+                .param("from", today.minusDays(2).toString())
+                .param("to", today.plusDays(1).toString()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.total").value(2))
+        .andExpect(jsonPath("$.days.length()").value(3))
+        .andExpect(jsonPath("$.days[0].clicks").value(0))
+        .andExpect(jsonPath("$.days[2].clicks").value(2));
+  }
+
+  @Test
+  @Order(31)
+  void statisticsUseUtcExclusiveEndAndRejectInvalidRanges() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "UTC boundary"));
+    var id = java.util.UUID.fromString(link.get("id").asText());
+    for (String time :
+        java.util.List.of(
+            "2026-10-25T23:59:59Z",
+            "2026-10-26T00:00:00Z",
+            "2026-10-26T23:59:59Z",
+            "2026-10-27T00:00:00Z"))
+      jdbc.sql("INSERT INTO click_events(event_id,link_id,occurred_at) VALUES(:event,:link,:time)")
+          .param("event", java.util.UUID.randomUUID())
+          .param("link", id)
+          .param("time", java.sql.Timestamp.from(java.time.Instant.parse(time)))
+          .update();
+    mvc.perform(get("/api/links/" + id + "/stats?from=2026-10-26&to=2026-10-27").cookie(cookie))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.total").value(2));
+    mvc.perform(get("/api/links/" + id + "/stats?from=2026-10-27&to=2026-10-27").cookie(cookie))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/links/" + id + "/stats?from=2026-01-01&to=2026-10-27").cookie(cookie))
+        .andExpect(status().isBadRequest());
+    var foreign =
+        jdbc.sql("SELECT id FROM links WHERE code='Foreign1'").query(java.util.UUID.class).single();
+    mvc.perform(
+            get("/api/links/" + foreign + "/stats?from=2026-10-26&to=2026-10-27").cookie(cookie))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
+  @Order(32)
+  void invalidAuthenticationCookieDoesNotBreakPublicPagesOrRedirects() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Public access test"));
+    var invalid = new Cookie("lt_access", "expired-or-forged");
+    mvc.perform(get("/login").cookie(invalid)).andExpect(status().isOk());
+    mvc.perform(get("/" + link.get("code").asText()).cookie(invalid)).andExpect(status().isFound());
+    mvc.perform(get("/assets/app.js").cookie(invalid)).andExpect(status().isOk());
+  }
+
+  @Autowired dev.linktracker.clicks.ClickStore clickStore;
+
+  @Test
+  @Order(33)
+  void replayedClickEventIsInsertedOnce() throws Exception {
+    var link = json.readTree(createLink(login(), "Replay test"));
+    var id = java.util.UUID.fromString(link.get("id").asText());
+    var event =
+        new dev.linktracker.clicks.ClickStore.Event(
+            java.util.UUID.randomUUID(), id, java.time.Instant.now());
+    clickStore.save(java.util.List.of(event));
+    clickStore.save(java.util.List.of(event));
+    assertThat(
+            jdbc.sql("SELECT count(*) FROM click_events WHERE link_id=:id")
+                .param("id", id)
+                .query(Long.class)
+                .single())
+        .isEqualTo(1);
   }
 }

@@ -21,12 +21,21 @@ public class LinkController {
   private final LinkRepository repository;
   private final LinkService links;
   private final String origin;
+  private final dev.linktracker.clicks.ClickCollector clicks;
+  private final StatsService stats;
 
   public LinkController(
-      AccountRepository accounts, LinkRepository repository, LinkService links, AppProperties p) {
+      AccountRepository accounts,
+      LinkRepository repository,
+      LinkService links,
+      AppProperties p,
+      dev.linktracker.clicks.ClickCollector clicks,
+      StatsService stats) {
     this.accounts = accounts;
     this.repository = repository;
     this.links = links;
+    this.clicks = clicks;
+    this.stats = stats;
     this.origin = p.publicUrl().toString().replaceAll("/$", "");
   }
 
@@ -105,9 +114,20 @@ public class LinkController {
   @GetMapping("/{code:[A-Za-z0-9]{8}}")
   ResponseEntity<Void> redirect(@PathVariable String code, HttpServletRequest request) {
     var link = links.resolve(code);
+    String target = links.destination(link);
+    if (request.getMethod().equals("GET")) clicks.record(link.id());
     return ResponseEntity.status(302)
-        .header(HttpHeaders.LOCATION, links.destination(link))
+        .header(HttpHeaders.LOCATION, target)
         .header(HttpHeaders.CACHE_CONTROL, "no-store")
         .build();
+  }
+
+  @GetMapping("/api/links/{id}/stats")
+  StatsService.Stats stats(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID id,
+      @RequestParam java.time.LocalDate from,
+      @RequestParam java.time.LocalDate to) {
+    return stats.forLink(id, accounts.require(jwt.getSubject()).workspaceId(), from, to);
   }
 }

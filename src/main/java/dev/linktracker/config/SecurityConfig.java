@@ -42,7 +42,8 @@ public class SecurityConfig {
             .build();
     decoder.setJwtValidator(
         new DelegatingOAuth2TokenValidator<>(
-            JwtValidators.createDefaultWithIssuer("link-tracker"),
+            new JwtTimestampValidator(java.time.Duration.ZERO),
+            new JwtIssuerValidator("link-tracker"),
             new JwtClaimValidator<List<String>>(
                 "aud", v -> v != null && v.contains("link-tracker-admin"))));
     return decoder;
@@ -64,6 +65,14 @@ public class SecurityConfig {
             new org.springframework.security.authentication.ProviderManager(jwtProvider));
     bearer.setBearerTokenResolver(
         request -> {
+          String path = request.getRequestURI();
+          boolean protectedPath =
+              (path.startsWith("/api/") && !path.equals("/api/auth/login"))
+                  || path.equals("/app")
+                  || (path.startsWith("/actuator")
+                      && !path.equals("/actuator/health")
+                      && !path.startsWith("/actuator/health/"));
+          if (!protectedPath) return null;
           if (request.getCookies() != null)
             for (Cookie c : request.getCookies())
               if (c.getName().equals("lt_access")) return c.getValue();
@@ -71,6 +80,10 @@ public class SecurityConfig {
         });
     bearer.setAuthenticationEntryPoint(
         (request, response, error) -> {
+          if (request.getRequestURI().equals("/app")) {
+            response.sendRedirect("/login?expired=1");
+            return;
+          }
           response.setStatus(401);
           response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
           response

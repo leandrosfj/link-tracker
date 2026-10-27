@@ -1,6 +1,6 @@
 # Roadmap and delivery matrix
 
-Status: first delivery in progress. Checked boxes mean verified implementation, not design intent.
+Status: first delivery in progress; paused for editor handoff on 2026-10-27. Java suite is green (34 tests), but real browser mutations have a CSRF lifecycle bug. See [HANDOFF.md](../HANDOFF.md). Checked boxes mean verified implementation, not design intent.
 
 | Capability | First delivery | Full target / next stage |
 |---|---|---|
@@ -19,12 +19,12 @@ Status: first delivery in progress. Checked boxes mean verified implementation, 
 
 ## Stage 1 — first test
 
-- [ ] Reproducible Compose, Flyway schema and local demo seed.
-- [ ] Login, authorization, CSRF, rate limits and secure defaults.
-- [ ] Create/list/deactivate links and validate UTM/hosts/expiry.
-- [ ] Redis fallback proven with Redis stopped.
-- [ ] Asynchronous click collection, retry/deduplication and UTC series.
-- [ ] Responsive panel and usable failure/empty states.
+- [x] Reproducible Compose, Flyway schema and local demo seed.
+- [ ] Login, authorization, CSRF, rate limits and secure defaults — implemented; real-browser CSRF lifecycle fix pending.
+- [x] Create/list/deactivate links and validate UTM/hosts/expiry.
+- [x] Redis fallback proven with Redis stopped.
+- [x] Asynchronous click collection, retry/deduplication and UTC series.
+- [ ] Responsive panel and usable failure/empty states — implemented; browser acceptance pending.
 - [ ] Unit/integration checks pass and Compose clean-start exercise recorded.
 - [ ] Complete docs and real desktop/mobile screenshot gallery.
 - [ ] Whole-change review and confidentiality scan.
