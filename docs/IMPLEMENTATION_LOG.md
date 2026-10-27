@@ -34,3 +34,9 @@ Plan: docs/superpowers/plans/2026-10-27-first-delivery.md
 - Normalized routing paths for authentication and rate limits; stats clear while loading/failed and apply only the latest request; PATCH queries the persisted count. Final verification pending.
 
 - An expanded integration run exposed the distinction between JDBC write failures and transaction-start failures. Added a RED regression for CannotCreateTransactionException and included transaction exceptions in the same bounded retry policy. Test application contexts now close before their Testcontainers dependencies, avoiding scheduled workers outliving their disposable database.
+
+## Local acceptance complete
+
+- Final Java gate: 38 tests, zero failures/errors/skips. Browser: 6/6 desktop/mobile checks. Docker clean start and Redis-off smoke passed. Gallery: 14 original real PNGs from an isolated clean dataset, reviewed and cataloged.
+- Independent review findings were fixed with RED→GREEN regressions. No deferred minor remains from that review; the API-count finding was handled as data correctness. Full roadmap features remain deferred by the approved slice.
+- No hosted CI, load result or publication is claimed. All changes stay local.

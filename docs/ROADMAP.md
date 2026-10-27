@@ -1,6 +1,6 @@
 # Roadmap and delivery matrix
 
-Status: first delivery in progress; paused for editor handoff on 2026-10-27. Java suite is green (34 tests), but real browser mutations have a CSRF lifecycle bug. See [HANDOFF.md](../HANDOFF.md). Checked boxes mean verified implementation, not design intent.
+Status: first delivery verified locally on 2026-10-27: 38 Java tests, 6 browser checks, Redis-off smoke and a 14-image gallery. The full target remains in later stages. No remote publication or hosted CI run has occurred.
 
 | Capability | First delivery | Full target / next stage |
 |---|---|---|
@@ -20,14 +20,14 @@ Status: first delivery in progress; paused for editor handoff on 2026-10-27. Jav
 ## Stage 1 — first test
 
 - [x] Reproducible Compose, Flyway schema and local demo seed.
-- [ ] Login, authorization, CSRF, rate limits and secure defaults — implemented; real-browser CSRF lifecycle fix pending.
+- [x] Login, authorization, real-cookie CSRF lifecycle, rate limits and secure defaults.
 - [x] Create/list/deactivate links and validate UTM/hosts/expiry.
 - [x] Redis fallback proven with Redis stopped.
-- [x] Asynchronous click collection, retry/deduplication and UTC series.
-- [ ] Responsive panel and usable failure/empty states — implemented; browser acceptance pending.
-- [ ] Unit/integration checks pass and Compose clean-start exercise recorded.
-- [ ] Complete docs and real desktop/mobile screenshot gallery.
-- [ ] Whole-change review and confidentiality scan.
+- [x] Asynchronous click collection, bounded transaction/write retries, deduplication and UTC series.
+- [x] Responsive panel, zero-activity view and clear failure handling without stale statistics.
+- [x] 38 Java checks, 6 browser checks and clean-start Compose exercise recorded.
+- [x] Complete docs and 14 real desktop/mobile PNGs with reproduction catalog.
+- [x] Independent code review, regression fixes and public-content scan.
 
 ## Stage 2 — organization and permissions
 

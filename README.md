@@ -1,7 +1,5 @@
 # Link Tracker
 
-> Work in progress: browser mutations currently hit a CSRF lifecycle bug. Java checks pass; full browser acceptance is pending. See [HANDOFF.md](HANDOFF.md) for the exact checkpoint.
-
 Campaign links, short URLs and click activity, built with Java 21 and Spring Boot.
 
 Marketing teams need consistent campaign tags and a redirect that keeps working when a cache is unavailable. This independent demonstration makes that behavior visible: create a link, follow it, inspect the clicks and stop Redis without breaking the redirect.
@@ -85,7 +83,7 @@ npm run test:e2e
 npm run screenshots
 ```
 
-See [testing](docs/TESTING.md) for test boundaries and recorded evidence. [GitHub Actions](.github/workflows/ci.yml) runs the checks; a hosted CI result/badge will be added after the repository is actually published.
+The local acceptance gate passed 38 Java tests, 6 desktop/mobile browser checks and the real Redis-off smoke exercise. See [testing](docs/TESTING.md) for boundaries and recorded evidence. [GitHub Actions](.github/workflows/ci.yml) runs the checks; a hosted CI result/badge will be added after the repository is actually published.
 
 ## Documentation and reusable images
 

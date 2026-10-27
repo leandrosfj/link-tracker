@@ -36,11 +36,39 @@ erDiagram
     users ||--o{ audit_log : performs
     links ||--o{ audit_log : records
     links ||--o{ click_events : receives
-    workspaces { uuid id PK varchar name timestamptz created_at }
-    users { uuid id PK uuid workspace_id FK varchar email UK varchar password_hash varchar role }
-    links { uuid id PK uuid workspace_id FK varchar code UK varchar name varchar destination_url boolean active timestamptz expires_at }
-    click_events { uuid event_id PK uuid link_id FK timestamptz occurred_at }
-    audit_log { uuid id PK uuid actor_id FK uuid link_id FK varchar action timestamptz occurred_at }
+    workspaces {
+        uuid id PK
+        varchar name
+        timestamptz created_at
+    }
+    users {
+        uuid id PK
+        uuid workspace_id FK
+        varchar email UK
+        varchar password_hash
+        varchar role
+    }
+    links {
+        uuid id PK
+        uuid workspace_id FK
+        varchar code UK
+        varchar name
+        varchar destination_url
+        boolean active
+        timestamptz expires_at
+    }
+    click_events {
+        uuid event_id PK
+        uuid link_id FK
+        timestamptz occurred_at
+    }
+    audit_log {
+        uuid id PK
+        uuid actor_id FK
+        uuid link_id FK
+        varchar action
+        timestamptz occurred_at
+    }
 ```
 
 Links additionally store `utm_source`, `utm_medium`, `utm_campaign`, `created_at` and `updated_at`. User email is unique; role is constrained to ADMIN for this slice. Link code is unique and constrained to eight base62 characters. The workspace/creation index supports scoped pagination; the click link/timestamp index supports daily ranges. Foreign keys do not cascade away analytic history.

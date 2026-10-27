@@ -54,14 +54,24 @@ The same real flow runs at 1440×1080 desktop and 390×844 mobile, scale factor 
 
 ## Recorded verification
 
-Checkpoint on 2026-10-27 (not final acceptance):
+Local acceptance on 2026-10-27:
 
-- `./mvnw -q spotless:apply verify`: exit 0, 34 tests, 0 failures/errors/skips (15 integration, 19 unit/parameterized cases).
-- Fresh project `docker compose -p link-tracker-demo up -d --build --wait`: exit 0, all three services healthy.
-- Playwright desktop/mobile: both fail on a real CSRF lifecycle bug after login/navigation; the full acceptance flow is not green.
-- Smoke client: login/create/302/HEAD/statistics work, later PATCH receives 403 because the first authenticated request deletes the CSRF cookie. The script's automated Redis-outage branch is not yet verified.
-- Four real screenshot PNGs exist, but final visual inspection and remaining state captures are pending.
-- No independent final code review or hosted CI run yet. See [handoff](../HANDOFF.md) for reproduction and next steps.
+| Check | Actual result |
+|---|---|
+| `./mvnw -q spotless:apply verify` | Exit 0; 38 tests; zero failures/errors/skips; formatting, compilation and package passed |
+| Java breakdown | 15 main integrations + 2 real-CSRF/routing integrations + 21 unit/parameterized cases |
+| `docker compose up -d --build --wait` with a new project/volume | Exit 0; app, PostgreSQL and Redis healthy |
+| `python3 scripts/smoke.py --redis-outage` | Exit 0; login, HEAD/302, persisted clicks, Redis stopped, deactivation and logout passed |
+| `npm run test:e2e` / final capture run | 6/6 Chromium checks passed, desktop and mobile |
+| Screenshot capture | 14 actual PNG files, dimensions cataloged and visually checked |
+| Independent review | Three issues reproduced and corrected, plus a transaction-start failure regression; details in REVIEW.md |
+| Public-content scan | No restricted source references or secret-shaped values found in the inspected Git history; no tracked env/key/dump files |
+
+The browser suite additionally injects a failed metrics request and delays a real response to verify that a selected link never displays another link's old values and an older date-range response cannot replace the latest one. These fault-injection tests do not create portfolio screenshots or simulate claimed product data.
+
+`CsrfFlowIT` uses real rendered masked tokens and cookies in its own Spring context, without synthetic CSRF helpers. It verifies login/logout rotation, preservation across requests, rejected stale tokens, required CSRF and a real MVC encoded-login rate-limit regression. Unit checks also cover encoded redirect rate limits. Spring manages test container lifecycle; contexts close with their database still available.
+
+The final gallery uses an isolated Compose project on port 18080 so earlier smoke/test rows do not clutter the reusable captures. The standard demo remains on port 8080. Images show fictional fixtures; they are not measurements of real traffic. Hosted CI and a load benchmark remain unexecuted.
 
 ## Not claimed
 
