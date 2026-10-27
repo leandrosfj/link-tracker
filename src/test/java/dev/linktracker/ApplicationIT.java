@@ -115,4 +115,133 @@ class ApplicationIT {
         .andExpect(jsonPath("$.components").doesNotExist());
     mvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
   }
+
+  @Autowired com.fasterxml.jackson.databind.ObjectMapper json;
+  @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
+  String createLink(Cookie cookie, String name) throws Exception {
+    return mvc.perform(
+            post("/api/links")
+                .cookie(cookie)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\""
+                        + name
+                        + "\",\"destinationUrl\":\"https://example.com/products?item=1#details\",\"utmSource\":\"email\",\"utmMedium\":\"newsletter\",\"utmCampaign\":\"autumn launch\"}"))
+        .andExpect(status().isCreated())
+        .andReturn()
+        .getResponse()
+        .getContentAsString();
+  }
+
+  @Test
+  @Order(10)
+  void createsListsResolvesAndDeactivatesLink() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Autumn launch"));
+    String id = link.get("id").asText(), code = link.get("code").asText();
+    assertThat(link.get("shortUrl").asText()).isEqualTo("http://localhost:8080/" + code);
+    mvc.perform(get("/api/links").cookie(cookie))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.total").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+    mvc.perform(get("/" + code))
+        .andExpect(status().isFound())
+        .andExpect(
+            header()
+                .string(
+                    "Location",
+                    "https://example.com/products?item=1&utm_source=email&utm_medium=newsletter&utm_campaign=autumn%20launch#details"))
+        .andExpect(header().string("Cache-Control", "no-store"));
+    mvc.perform(
+            patch("/api/links/" + id)
+                .cookie(cookie)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"active\":false}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.active").value(false));
+    org.awaitility.Awaitility.await()
+        .atMost(java.time.Duration.ofSeconds(7))
+        .untilAsserted(() -> mvc.perform(get("/" + code)).andExpect(status().isGone()));
+    assertThat(
+            jdbc.sql("SELECT count(*) FROM audit_log WHERE link_id=:id")
+                .param("id", java.util.UUID.fromString(id))
+                .query(Long.class)
+                .single())
+        .isEqualTo(2);
+  }
+
+  @Test
+  @Order(11)
+  void rejectsInvalidInputUnknownFieldsAndUnsupportedMutations() throws Exception {
+    Cookie cookie = login();
+    mvc.perform(
+            post("/api/links")
+                .cookie(cookie)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"name\":\"x\",\"destinationUrl\":\"https://example.com.evil.test\",\"utmSource\":\"email\",\"utmMedium\":\"newsletter\",\"utmCampaign\":\"launch\"}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(
+            post("/api/links")
+                .cookie(cookie)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"workspaceId\":\"11111111-1111-4111-8111-111111111111\"}"))
+        .andExpect(status().isBadRequest());
+    var link = json.readTree(createLink(cookie, "Mutation test"));
+    mvc.perform(
+            patch("/api/links/" + link.get("id").asText())
+                .cookie(cookie)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"active\":true}"))
+        .andExpect(status().isBadRequest());
+    mvc.perform(get("/api/links?size=1000").cookie(cookie)).andExpect(status().isBadRequest());
+    mvc.perform(get("/api/links?page=-1").cookie(cookie)).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @Order(12)
+  void hidesForeignWorkspaceLinks() throws Exception {
+    var workspace = java.util.UUID.randomUUID();
+    var linkId = java.util.UUID.randomUUID();
+    jdbc.sql("INSERT INTO workspaces(id,name) VALUES(:id,'Other synthetic workspace')")
+        .param("id", workspace)
+        .update();
+    jdbc.sql(
+            "INSERT INTO links(id,workspace_id,code,name,destination_url,utm_source,utm_medium,utm_campaign) VALUES(:id,:workspace,'Foreign1','Private demo link','https://example.com/','test','test','test')")
+        .param("id", linkId)
+        .param("workspace", workspace)
+        .update();
+    Cookie cookie = login();
+    mvc.perform(
+            patch("/api/links/" + linkId)
+                .cookie(cookie)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"active\":false}"))
+        .andExpect(status().isNotFound());
+    mvc.perform(get("/api/links").cookie(cookie))
+        .andExpect(
+            content()
+                .string(
+                    org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("Private demo link"))));
+  }
+
+  @Test
+  @Order(13)
+  void expiredAndUnknownCodesNeverRedirect() throws Exception {
+    Cookie cookie = login();
+    var link = json.readTree(createLink(cookie, "Expired test"));
+    String code = link.get("code").asText();
+    jdbc.sql("UPDATE links SET expires_at = now() - interval '1 minute' WHERE id=:id")
+        .param("id", java.util.UUID.fromString(link.get("id").asText()))
+        .update();
+    mvc.perform(get("/" + code)).andExpect(status().isGone());
+    mvc.perform(get("/Unknown1")).andExpect(status().isNotFound());
+  }
 }

@@ -1,0 +1,113 @@
+package dev.linktracker.links;
+
+import dev.linktracker.auth.AccountRepository;
+import dev.linktracker.config.AppProperties;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@Validated
+public class LinkController {
+  private final AccountRepository accounts;
+  private final LinkRepository repository;
+  private final LinkService links;
+  private final String origin;
+
+  public LinkController(
+      AccountRepository accounts, LinkRepository repository, LinkService links, AppProperties p) {
+    this.accounts = accounts;
+    this.repository = repository;
+    this.links = links;
+    this.origin = p.publicUrl().toString().replaceAll("/$", "");
+  }
+
+  public record CreateRequest(
+      @NotBlank @Size(max = 120) String name,
+      @NotBlank @Size(max = 4096) String destinationUrl,
+      @NotBlank @Size(max = 100) String utmSource,
+      @NotBlank @Size(max = 100) String utmMedium,
+      @NotBlank @Size(max = 100) String utmCampaign,
+      Instant expiresAt) {}
+
+  public record UpdateRequest(@NotNull @AssertFalse Boolean active) {}
+
+  public record LinkView(
+      UUID id,
+      String code,
+      String shortUrl,
+      String name,
+      String destinationUrl,
+      String utmSource,
+      String utmMedium,
+      String utmCampaign,
+      boolean active,
+      Instant expiresAt,
+      Instant createdAt,
+      long clicks) {}
+
+  public record Page(int page, int size, long total, List<LinkView> items) {}
+
+  private LinkView view(LinkRecord l, long clicks) {
+    return new LinkView(
+        l.id(),
+        l.code(),
+        origin + "/" + l.code(),
+        l.name(),
+        l.destinationUrl(),
+        l.utmSource(),
+        l.utmMedium(),
+        l.utmCampaign(),
+        l.active(),
+        l.expiresAt(),
+        l.createdAt(),
+        clicks);
+  }
+
+  @PostMapping("/api/links")
+  ResponseEntity<LinkView> create(
+      @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateRequest request) {
+    var link = links.create(accounts.require(jwt.getSubject()), request);
+    return ResponseEntity.status(201).body(view(link, 0));
+  }
+
+  @GetMapping("/api/links")
+  Page list(
+      @AuthenticationPrincipal Jwt jwt,
+      @RequestParam(defaultValue = "0") @Min(0) @Max(100000) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    var account = accounts.require(jwt.getSubject());
+    return new Page(
+        page,
+        size,
+        repository.count(account.workspaceId()),
+        repository.list(account.workspaceId(), page, size).stream()
+            .map(v -> view(v.link(), v.clicks()))
+            .toList());
+  }
+
+  @PatchMapping("/api/links/{id}")
+  LinkView deactivate(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable UUID id,
+      @Valid @RequestBody UpdateRequest request) {
+    return view(links.deactivate(accounts.require(jwt.getSubject()), id), 0);
+  }
+
+  @GetMapping("/{code:[A-Za-z0-9]{8}}")
+  ResponseEntity<Void> redirect(@PathVariable String code, HttpServletRequest request) {
+    var link = links.resolve(code);
+    return ResponseEntity.status(302)
+        .header(HttpHeaders.LOCATION, links.destination(link))
+        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+        .build();
+  }
+}
