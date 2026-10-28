@@ -36,6 +36,11 @@ O código é independente e os exemplos são fictícios. O guia privado foi atua
 
 Branch `feat/first-test`, sem remoto/publicação/PR. O checkpoint antigo é `592e3d1`; a correção de CSRF está em `76b93c5` e as correções da revisão em `aa64fe9`. Há commits de documentação/evidências posteriores.
 
-O projeto padrão fica em execução na porta 8080. A antiga instância `link-tracker-demo` foi parada e seu volume preservado. A instância isolada de galeria usa porta 18080 e pode ser encerrada sem apagar seu volume. Nunca remover dados de outro projeto.
+O projeto padrão fica em execução na porta 8080. A antiga instância `link-tracker-demo` foi parada e seu volume preservado. A instância isolada de galeria da porta 18080 foi encerrada e seu volume preservado. Nunca remover dados de outro projeto.
 
 O usuário autorizou também construir depois o segundo projeto menos complexo, `funnel-analytics`, com as mesmas regras de documentação, prints reutilizáveis, escopo e independência. Nenhuma publicação foi autorizada para qualquer projeto.
+
+
+## Segunda entrega concluída
+
+O `funnel-analytics` também está concluído localmente, porta 3001, branch `feat/first-delivery`. Possui 17 testes unitários, quatro testes Chromium, 11 verificações reais de RLS, smoke HTTP e 17 PNGs originais. README/HANDOFF desse repositório descrevem a entrega e a pendência de baixa severidade no audit de uma dependência transitiva. Continua sem remoto/publicação. O roteiro privado conjunto para revisão está em `portfolio-plans/REVISAO-DA-ENTREGA.md`, fora dos repositórios.
