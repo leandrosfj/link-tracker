@@ -8,3 +8,5 @@
 - Every frontend delivery includes real, reusable desktop/mobile screenshots and a reproducible catalog in docs/screenshots/README.md. Never fabricate working states.
 - Run ./mvnw verify and exercise the Docker Compose flow before claiming completion. Record what was actually run.
 - Keep changes local unless the user explicitly authorizes publication.
+
+- Since 2026-10-31, the owner authorizes backup to this project's private GitHub repository only. Keep it private until the owner explicitly approves public release. Finish work with this project's local services and background processes stopped; preserve volumes.

@@ -1,6 +1,6 @@
 # Roadmap and delivery matrix
 
-Status: first delivery verified locally on 2026-10-27: 38 Java tests, 6 browser checks, Redis-off smoke and a 14-image gallery. The full target remains in later stages. No remote publication or hosted CI run has occurred.
+Status: first delivery verified locally on 2026-10-27: 38 Java tests, 6 browser checks, Redis-off smoke and a 14-image gallery. The full target remains in later stages. Private GitHub backup was authorized and created on 2026-10-31; owner review and public release remain pending. See TESTING.md for hosted CI evidence.
 
 | Capability | First delivery | Full target / next stage |
 |---|---|---|
@@ -55,3 +55,10 @@ Status: first delivery verified locally on 2026-10-27: 38 Java tests, 6 browser 
 - [ ] User decides what code to expose and whether to apply public MIT distribution.
 - [ ] If authorized: create/publish remote, observe CI, add real badge/description/topics.
 - [ ] If requested: pin repository and update profile/project descriptions.
+
+## Private backup checkpoint — 2026-10-31
+
+- [x] Private user-owned GitHub repository, complete history and original screenshot assets backed up; remote blob hashes verified.
+- [x] Local services/processes checked and stopped; persistent volumes preserved.
+- [ ] Owner reviews the implementation and decides whether to make any material public.
+- [x] First hosted CI passed on the original backup snapshot; run and exact commit recorded in TESTING.md.

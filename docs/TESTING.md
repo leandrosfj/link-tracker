@@ -50,7 +50,7 @@ The same real flow runs at 1440×1080 desktop and 390×844 mobile, scale factor 
 
 ## CI
 
-`.github/workflows/ci.yml` configures Java checks and a separate Compose/browser exercise. Docker is provided by the GitHub runner. No hosted green result or badge is claimed before an actual remote run. Screenshot capture is optional locally; failure images are uploaded by CI for debugging.
+`.github/workflows/ci.yml` configures Java checks and a separate Compose/browser exercise. Docker is provided by the GitHub runner. The first hosted run passed on the 2026-10-31 private backup snapshot; its exact commit and run are recorded below. Screenshot capture is optional locally; failure images are uploaded by CI for debugging.
 
 ## Recorded verification
 
@@ -71,8 +71,24 @@ The browser suite additionally injects a failed metrics request and delays a rea
 
 `CsrfFlowIT` uses real rendered masked tokens and cookies in its own Spring context, without synthetic CSRF helpers. It verifies login/logout rotation, preservation across requests, rejected stale tokens, required CSRF and a real MVC encoded-login rate-limit regression. Unit checks also cover encoded redirect rate limits. Spring manages test container lifecycle; contexts close with their database still available.
 
-The final gallery uses an isolated Compose project on port 18080 so earlier smoke/test rows do not clutter the reusable captures. The standard demo remains on port 8080. Images show fictional fixtures; they are not measurements of real traffic. Hosted CI and a load benchmark remain unexecuted.
+The final gallery uses an isolated Compose project on port 18080 so earlier smoke/test rows do not clutter the reusable captures. The standard demo remains on port 8080. Images show fictional fixtures; they are not measurements of real traffic. A load benchmark remains unexecuted; the first hosted CI result is recorded below.
 
 ## Not claimed
 
-No measured load/SLA result, production payment/messaging integration, durable click delivery, exhaustive browser matrix, penetration test, legal/IP certification or hosted CI result. Planned work is listed explicitly in [ROADMAP.md](ROADMAP.md).
+No measured load/SLA result, production payment/messaging integration, durable click delivery, exhaustive browser matrix, penetration test, legal/IP certification. Planned work is listed explicitly in [ROADMAP.md](ROADMAP.md).
+
+## Backup review — 2026-10-31
+
+The complete committed history and screenshot originals were pushed to a private repository in the owner's account. Remote commit and per-file Git blob hashes match local source. Git integrity and the targeted history/reference/credential-file scans passed. Scans support review; they do not certify legal ownership or absence of every possible secret.
+
+Local processes, working directories, Docker labels/mounts and application ports were inspected. No application/worker/database for either portfolio demo remains running locally. Persistent volumes and stopped legacy containers were preserved. GitHub Actions jobs run in disposable hosted runners and include Compose teardown.
+
+Fresh `npm audit` on the optional browser-tooling lockfile: zero reported advisories. This does not audit the Java/Maven dependency tree.
+
+### First hosted CI: success
+
+[GitHub Actions run 41264559083](https://github.com/leandrosfj/link-tracker/actions/runs/41264559083) completed successfully on snapshot `6ba7f6486e06e2efb723610a283dc657e4561a0a`. Recorded on 2026-10-31 America/Cuiaba (run timestamps are 2026-11-01 UTC).
+
+The Java job runs `./mvnw -B verify`; the browser job builds a fresh Compose stack, runs the Redis-outage smoke and Chromium acceptance, then tears down Compose. Both jobs succeeded.
+
+The following checkpoint changes only backup/status documentation and project instructions. Its commit message uses `[skip ci]` to avoid rerunning the same unchanged product code merely to record the successful run. The code verification applies to the exact snapshot above.
