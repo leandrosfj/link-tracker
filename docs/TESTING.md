@@ -50,7 +50,7 @@ The same real flow runs at 1440×1080 desktop and 390×844 mobile, scale factor 
 
 ## CI
 
-`.github/workflows/ci.yml` configures Java checks and a separate Compose/browser exercise. Docker is provided by the GitHub runner. The first hosted run passed on the 2026-10-31 private backup snapshot; its exact commit and run are recorded below. Screenshot capture is optional locally; failure images are uploaded by CI for debugging.
+`.github/workflows/ci.yml` configures Java checks and a separate Compose/browser exercise. Docker is provided by the GitHub runner. The first hosted run passed on 2026-10-31; its exact commit and run are recorded below. Screenshot capture is optional locally; failure images are uploaded by CI for debugging.
 
 ## Recorded verification
 
@@ -77,9 +77,9 @@ The final gallery uses an isolated Compose project on port 18080 so earlier smok
 
 No measured load/SLA result, production payment/messaging integration, durable click delivery, exhaustive browser matrix, penetration test, legal/IP certification. Planned work is listed explicitly in [ROADMAP.md](ROADMAP.md).
 
-## Backup review — 2026-10-31
+## Repository review — 2026-10-31
 
-The complete committed history and screenshot originals were pushed to a private repository in the owner's account. Remote commit and per-file Git blob hashes match local source. Git integrity and the targeted history/reference/credential-file scans passed. Scans support review; they do not certify legal ownership or absence of every possible secret.
+Remote commit and per-file Git blob hashes match local source. Git integrity and the targeted history/reference/credential-file scans passed. Scans support review; they do not certify legal ownership or absence of every possible secret.
 
 Local processes, working directories, Docker labels/mounts and application ports were inspected. No application/worker/database for either portfolio demo remains running locally. Persistent volumes and stopped legacy containers were preserved. GitHub Actions jobs run in disposable hosted runners and include Compose teardown.
 
@@ -91,4 +91,4 @@ Fresh `npm audit` on the optional browser-tooling lockfile: zero reported adviso
 
 The Java job runs `./mvnw -B verify`; the browser job builds a fresh Compose stack, runs the Redis-outage smoke and Chromium acceptance, then tears down Compose. Both jobs succeeded.
 
-The following checkpoint changes only backup/status documentation and project instructions. Its commit message uses `[skip ci]` to avoid rerunning the same unchanged product code merely to record the successful run. The code verification applies to the exact snapshot above.
+The code verification applies to the exact snapshot above; later commits that only change documentation keep the same product code.

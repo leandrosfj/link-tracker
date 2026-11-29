@@ -32,6 +32,6 @@ No body/token/password is included in application warnings. Do not enable verbos
 
 All fixtures and business behavior are generic and independently authored. Complete public documentation explains this demo's operation and design, without exposing private source mappings, partner-specific contracts, proprietary heuristics, commercial thresholds or internal infrastructure.
 
-Reusable screenshots must show only this demo and its fictional data. Review images, examples, filenames, metadata and Git history before any publication. Keep provenance/exposure analysis outside the repository. Removing names alone is not a sufficient intellectual-property boundary. A technical review cannot establish legal ownership or override employment/third-party rights.
+Reusable screenshots must show only this demo and its fictional data. Review images, examples, filenames, metadata and Git history before any publication.
 
-The included MIT license intentionally allows reuse of independently authored code if published. Decide which material should be reusable before making a repository public; retain proprietary differentiators privately or replace them with independent generic examples. This local delivery does not authorize publication or use of employer-owned material.
+The MIT license intentionally allows reuse of this independently authored code.

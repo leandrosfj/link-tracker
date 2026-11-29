@@ -1,5 +1,7 @@
 # Link Tracker
 
+[![CI](https://github.com/leandrosfj/link-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/leandrosfj/link-tracker/actions/workflows/ci.yml)
+
 Campaign links, short URLs and click activity, built with Java 21 and Spring Boot.
 
 Marketing teams need consistent campaign tags and a redirect that keeps working when a cache is unavailable. This independent demonstration makes that behavior visible: create a link, follow it, inspect the clicks and stop Redis without breaking the redirect.
